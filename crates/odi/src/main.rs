@@ -6,12 +6,12 @@ mod bundle;
 mod cli;
 mod cross;
 mod flags;
+mod folder;
 mod hints;
 mod hub;
 mod keys;
 mod mount;
 mod odijson;
-mod open;
 mod parts;
 mod publish;
 mod run;
@@ -78,13 +78,10 @@ fn main() {
         "inspect" => cmd_inspect(rest),
         "verify" => cmd_verify(rest),
         "extract" => cmd_extract(rest),
+        "unpack" => folder::cmd_unpack(rest),
         "shell" => run::cmd_shell(rest),
         "init" => build::cmd_init(rest),
-        "hook" => open::cmd_hook(rest),
         "bundle" => bundle::cmd_bundle(rest),
-        "open" => open::cmd_open(rest),
-        "close" => open::cmd_close(rest),
-        "__mount" => open::cmd_mount_daemon(rest),
         "login" => hub::cmd_login(rest),
         "logout" => hub::cmd_logout(),
         "push" => publish::cmd_push(rest),
@@ -444,7 +441,11 @@ fn cmd_pack(args: &[String]) -> Result<()> {
     const U: &str = "odi pack DIR [-o FILE] [--manifest FILE] [--compress max]";
     let specs = [
         flag("compress", Value, "default, or max (zstd 19: about 10% smaller, as fast to read)"),
-        flag("o", Value, "the ODI file to write (default: NAME.odi)"),
+        flag(
+            "o",
+            Value,
+            "the ODI file to write (default: an unpacked app.odi folder becomes the file again; else NAME.odi)",
+        ),
         flag("manifest", Value, "the manifest (default: DIR/odi.manifest.json, kept out of the file)"),
     ];
     let (f, pos) = flags::parse(&specs, args, U)?;
@@ -453,6 +454,14 @@ fn cmd_pack(args: &[String]) -> Result<()> {
     }
     set_compress(f.str("compress"))?;
     let dir = Path::new(&pos[0]);
+    // (A folder odi unpack made: it becomes the file again, in its place.)
+    if f.str("o").is_none()
+        && f.str("manifest").is_none()
+        && pos[0].trim_end_matches('/').ends_with(".odi")
+        && folder::is_folder(dir)
+    {
+        return folder::pack_in_place(Path::new(pos[0].trim_end_matches('/')));
+    }
     let mf = f.str("manifest").map(PathBuf::from).unwrap_or_else(|| dir.join("odi.manifest.json"));
     let b = fs::read(&mf).context("the manifest")?;
     let mut m: Manifest = serde_json::from_slice(&b).context("the manifest")?;
@@ -557,7 +566,7 @@ fn cmd_verify(args: &[String]) -> Result<()> {
     if pos.len() != 1 {
         bail!("usage: {U}");
     }
-    let rd = Reader::open(&pos[0])?;
+    let rd = Reader::open(folder::local_file(Path::new(&pos[0]))?)?;
     rd.verify()?;
     for s in &rd.signatures {
         match s.check(&rd.digest) {
@@ -591,7 +600,7 @@ fn cmd_extract(args: &[String]) -> Result<()> {
         bail!("usage: odi extract FILE DIR");
     }
     // (A set unpacks put together.)
-    let rd = parts::assemble(Reader::open(&args[0])?, None)?.rd;
+    let rd = parts::assemble(Reader::open(folder::local_file(Path::new(&args[0]))?)?, None)?.rd;
     let dir = Path::new(&args[1]);
     if let Ok(mut d) = fs::read_dir(dir) {
         if d.next().is_some() {

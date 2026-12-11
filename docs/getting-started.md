@@ -84,37 +84,23 @@ Ctrl-C stops it and cleans up.
 odi inspect shop.odi      # its processes, runtime, size and digest
 ```
 
-Or `cd` into it. Add one line to your shell's startup file, once:
+Or turn it into a folder and `cd` in, with nothing to set up:
 
 ```sh
-# ~/.zshrc
-command -v odi >/dev/null && eval "$(odi hook zsh)"
-# ~/.bashrc
-command -v odi >/dev/null && eval "$(odi hook bash)"
-# ~/.config/fish/config.fish
-command -q odi; and odi hook fish | source
-```
-
-(The `command -v odi` part means a new terminal still starts fine if you
-remove odi one day.) Open a new terminal, or `source ~/.zshrc`.
-
-Then an ODI file is a folder you can `cd` into:
-
-```sh
-cd shop.odi                # app/, meta/ and the rest
+odi unpack shop.odi       # shop.odi is a real folder now, in the same place
+cd shop.odi               # app/, meta/ and the rest
 ls app
 cat app/package.json
-cd shop.odi/app            # straight to a folder inside it
-cd acme/shop:1.0           # a name on the hub too (with a tag)
-odi close                  # let them go when you're done
+cd ..                     # back out, as with any folder
+odi pack shop.odi         # one file again: the same digest if nothing changed
 ```
 
-It's read-only. `cd ..` at its top comes back out to the folder the file is
-in, and tab after `cd` offers `.odi` files. On Linux the file is mounted and
-read as you look; on macOS it's unpacked once (into `~/.odi/open`), and
-`cd` into it again is instant. Any other `cd` is your shell's own, exactly
-as before. Inside, you can start the app yourself too:
-`cd shop.odi/app && node server.js`.
+It's a plain folder, so any shell's `cd`, `ls`, `cat` and your editor work
+on it. Every odi command that takes the file takes the folder too
+(`odi run shop.odi`, `odi push`, `odi bundle`), and `odi build` keeps it a
+folder. `odi unpack acme/shop:1.0` unpacks a name from the hub into
+`shop.odi/` here. The folder is the files unpacked, so it takes more space
+than the file, which is compressed.
 
 ## Publish
 

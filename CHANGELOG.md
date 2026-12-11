@@ -4,6 +4,23 @@ All notable changes to odi are listed here. The project follows
 [Semantic Versioning](https://semver.org/); before 1.0, a minor version may
 change commands or the 0.2 draft parts of the format.
 
+## [Unreleased]
+
+### cd into an ODI with nothing set up: odi unpack
+
+- `odi unpack app.odi` turns the file into a real folder of the same name,
+  so a plain `cd app.odi` goes in, in any shell, with no shell hook and no
+  copy under `~/.odi`. `odi pack app.odi` turns it back into one file, with
+  the same digest (and its signatures) when nothing in it changed; it
+  refuses anything in the folder that isn't part of an ODI, so nothing is
+  lost. `odi unpack acme/web:1.4` unpacks a name from the hub into `web.odi/`.
+- Every command that takes a file takes the folder too (`run`, `inspect`,
+  `verify`, `push`, `bundle`, `extract`): it's packed for them once per
+  change, in odi's cache. `odi build` where the file was unpacked writes the
+  new build as a folder.
+- Removed: `odi hook`, `odi close` and `odi open` (the `cd` hook), and its
+  `~/.odi/open` folder. Remove the hook's line from your shell's startup file.
+
 ## [0.2.2] - 2026-11-21
 
 - `odi login` signs in on the website, in your browser: sign in (or sign up)

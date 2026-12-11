@@ -116,7 +116,8 @@ pub fn cmd_bundle(args: &[String]) -> Result<()> {
     ];
     let (f, pos) = flags::parse(&specs, args, U)?;
     let [src] = pos.as_slice() else { bail!("usage: {U}") };
-    let rd = Reader::open(src).with_context(|| src.clone())?;
+    let packed = crate::folder::local_file(Path::new(src))?;
+    let rd = Reader::open(&packed).with_context(|| src.clone())?;
     let m = &rd.manifest;
     if !m.parts.is_empty() {
         bail!("{src} is a set: its parts aren't inside it. Bundle an app built with everything inside it");
@@ -151,7 +152,7 @@ pub fn cmd_bundle(args: &[String]) -> Result<()> {
         Some(o) => PathBuf::from(o),
         None => PathBuf::from(src.strip_suffix(".odi").unwrap_or(&format!("{src}.run"))),
     };
-    let files = [PathBuf::from(src)];
+    let files = [packed.clone()];
     let mut lens = Vec::new();
     let tmp = out.with_extension("tmp");
     {

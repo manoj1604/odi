@@ -64,7 +64,7 @@ odi run you/my-app:1       # run the newest 1.x anywhere
   file, byte for byte.
 - 🏷️ **Versions that make sense.** Publish `1.4.2`, run `:1.4` to get the
   newest patch.
-- 📂 **Look inside with `cd`.** `cd app.odi`, then `ls` and `cat` as usual.
+- 📂 **Look inside with `cd`.** `odi unpack app.odi` makes it a folder: `cd app.odi`, `ls` and `cat` as usual, nothing to set up.
 - 🚀 **Runs where odi isn't installed.** `odi bundle` makes one executable
   for a VM, a microVM or a server.
 - ⚡ **Fast starts.** On Linux, a program run from the hub starts before the
@@ -78,7 +78,7 @@ odi run you/my-app:1       # run the newest 1.x anywhere
 | Build it | `odi build` |
 | Run it | `odi run app.odi` |
 | See what's inside | `odi inspect app.odi` |
-| `cd` into it | `cd app.odi` (once, in `~/.zshrc`: see [getting started](docs/getting-started.md#look-inside)) |
+| `cd` into it | `odi unpack app.odi`, then `cd app.odi` (`odi pack app.odi`: one file again) |
 | Run it where odi isn't installed | `odi bundle app.odi -o app`, then `./app` |
 | Publish a version | `odi login` (signs in on the website), then `odi push you/app:1.0.0` |
 | Publish the next patch | `odi push --bump patch` |

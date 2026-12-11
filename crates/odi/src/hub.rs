@@ -584,7 +584,7 @@ pub fn platform_of(m: &Manifest) -> String {
 
 /// Sends one file's missing pieces and finishes it (no tag yet).
 pub fn push_file(c: &Client, base: &str, path: &str) -> Result<TagPlatform> {
-    let rd = Reader::open(path)?;
+    let rd = Reader::open(crate::folder::local_file(Path::new(path))?)?;
     let segs = segments(&rd)?;
     let digest = hex::encode(rd.digest);
     let manifest: Value = serde_json::from_slice(&rd.manifest_json).unwrap_or(Value::Null);
@@ -1102,7 +1102,8 @@ impl ReadAt for PieceReader {
 /// registry (read as needed).
 pub fn open_any(src: &str) -> Result<(Reader, Option<Arc<PieceReader>>)> {
     if Path::new(src).exists() {
-        return Ok((Reader::open(src).with_context(|| src.to_string())?, None));
+        let p = crate::folder::local_file(Path::new(src))?;
+        return Ok((Reader::open(p).with_context(|| src.to_string())?, None));
     }
     let r = parse_ref(src).map_err(|_| anyhow!("no file {src}, and it isn't a name in a registry"))?;
     let c = new_client(&r);

@@ -87,12 +87,9 @@ step "step inside: odi shell"
 odi shell acme/site:1.0.2 -- cat static/index.html | grep "three" >/dev/null || fail "shell"
 odi shell acme/site:1.0.2 static -- ls | grep "index.html" >/dev/null || fail "shell in a folder"
 
-step "cd into it: odi init, odi open, odi close"
-PATH="$(dirname "$ODI"):$PATH"   # (the cd it prints runs the odi command itself)
-odi hook bash | grep "builtin cd" >/dev/null || fail "hook"
-( eval "$(odi hook bash)"; cd acme/site:1.0.2/static && grep three index.html >/dev/null ) || fail "cd a hub name"
-( eval "$(odi hook bash)"; cd "$W/site/site.odi" && ls static/index.html >/dev/null ) || fail "cd a file"
-odi close | grep "closed" >/dev/null || fail "close"
+step "unpack a name from the hub, cd in"
+( cd "$W" && odi unpack acme/site:1.0.2 >/dev/null && cd site.odi/static && grep three index.html >/dev/null ) || fail "unpack a hub name"
+rm -rf "$W/site.odi"
 
 step "bundle: one executable, no odi needed to run it"
 cd "$W" && odi bundle "$W/site/site.odi" -o "$W/site-app" --runner "$ODI" >/dev/null

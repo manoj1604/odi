@@ -196,7 +196,9 @@ pub fn cmd_push(args: &[String]) -> Result<()> {
     } else {
         let mut versions = BTreeSet::new();
         for p in &files {
-            versions.insert(Reader::open(p).with_context(|| p.clone())?.manifest.version);
+            versions.insert(
+                Reader::open(crate::folder::local_file(Path::new(p))?).with_context(|| p.clone())?.manifest.version,
+            );
         }
         if versions.len() == 1 {
             let v = versions.into_iter().next().expect("one");

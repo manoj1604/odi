@@ -99,7 +99,7 @@ VERSION     TAGS     PLATFORMS                SIZE     UPDATED
 
 ## Pull and run
 
-Every command that takes a name (`run`, `pull`, `inspect`, `cd`) takes a
+Every command that takes a name (`run`, `pull`, `inspect`, `unpack`) takes a
 version, a tag or a range:
 
 | Name | Means |

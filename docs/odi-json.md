@@ -92,8 +92,8 @@ type's: `node` for `node` and `nextjs`, `python` for `python`; `go` and
 
 `false` (the default): the file holds the app, and the machine that runs it
 needs the runtime. `true`: the runtime itself goes in the file, in
-`runtime/`, so the app runs where it isn't installed (`odi run`, `cd` into
-the file, `odi bundle`). For Node.js, odi uses the official release from
+`runtime/`, so the app runs where it isn't installed (`odi run`,
+`odi bundle`). For Node.js, odi uses the official release from
 nodejs.org for the target machine (`--platform`, else this one), checked
 against its published SHA-256, and the newest release in the `runtime` line.
 It adds about 40 MB to the file. Node.js only for now.

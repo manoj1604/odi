@@ -15,8 +15,8 @@ Build and run:
 
 Look inside:
   inspect      Show what's in it: processes, static files, runtime, parts, signatures, size
-  hook         Set up cd into .odi files: cd app.odi (add its line to your shell)
-  close        Let go of the files cd went into
+  unpack       Turn it into a folder of the same name, to cd into: cd app.odi
+  pack         Make a folder one ODI file again (odi unpack's, or one laid out by hand)
 
 Publish on the hub:
   login        Sign in to the hub, in your browser
@@ -175,41 +175,54 @@ Examples:
   odi inspect acme/web:1.4
 ```
 
-## odi hook
+## odi unpack
 
 ```
-odi hook: Set up cd into .odi files: cd app.odi (add its line to your shell)
+odi unpack: Turn it into a folder of the same name, to cd into: cd app.odi
 
 Usage:
-  odi hook zsh|bash|fish
+  odi unpack FILE|NAMESPACE/NAME[:TAG]
 
-Add one line to your shell's startup file (it does nothing if odi is removed
-later):
-  zsh  (~/.zshrc):   command -v odi >/dev/null && eval "$(odi hook zsh)"
-  bash (~/.bashrc):  command -v odi >/dev/null && eval "$(odi hook bash)"
-  fish (config.fish): command -q odi; and odi hook fish | source
-Then cd app.odi, cd app.odi/app or cd acme/web:1.4 (a hub name with a tag)
-goes inside, read-only, and ls, cat and the rest work as usual; cd .. at its
-top comes back out to the folder the file is in. Tab after cd offers .odi
-files. On Linux the file is mounted and read as you look (FUSE); elsewhere
-it's unpacked once under ~/.odi/open. odi close lets them go. Any other cd is
-the shell's own, unchanged.
+app.odi (the file) becomes app.odi/ (a real folder) in the same place, so a
+plain cd goes in, in any shell, with nothing to set up: ls, cat, node
+app/server.js, cd .. as usual. odi pack app.odi makes it one file again (the
+same digest if nothing changed). Every command that takes a file takes the
+folder too (odi run app.odi, odi push, odi bundle). A name on the hub becomes
+NAME.odi/ here. The folder is the files unpacked, so it takes more space than
+the file.
 
 Examples:
-  odi hook zsh
+  odi unpack app.odi && cd app.odi
+  odi unpack acme/web:1.4
 ```
 
-## odi close
+## odi pack
 
 ```
-odi close: Let go of the files cd went into
+odi pack: Make a folder one ODI file again (odi unpack's, or one laid out by hand)
 
 Usage:
-  odi close [FILE|NAME]
+  odi pack DIR [flags]
+
+odi pack app.odi, for a folder odi unpack made: it becomes the file again, in
+its place, with the same digest when nothing in it changed (and its
+signatures, while they still match). Anything in the folder besides app/,
+static/, runtime/, meta/ and odi.manifest.json is refused, so nothing is lost.
+
+Any other folder laid out that way (build output odi doesn't build itself):
+the manifest comes from DIR/odi.manifest.json (or --manifest) and the file is
+NAME.odi (or -o).
+
+Flags:
+  --compress LEVEL  default, or max (zstd 19: about 10% smaller, as fast to read)
+  -o FILE           the ODI file to write (default: an unpacked app.odi folder becomes the file again; else NAME.odi)
+  --manifest FILE   the manifest (default: DIR/odi.manifest.json, kept out of the file)
+  -h, --help        this help
 
 Examples:
-  odi close
-  odi close app.odi
+  odi pack app.odi
+  odi pack out/ -o site.odi
+  odi pack dist --manifest odi.manifest.json --compress max
 ```
 
 ## odi login
@@ -359,28 +372,6 @@ Examples:
 
 These work, and may change before they join the list above (see
 [TODO.md](../TODO.md)). `odi help --all` lists them.
-
-## odi pack
-
-```
-odi pack: Pack a folder already laid out (app/, static/, runtime/, meta/)
-
-Usage:
-  odi pack DIR [flags]
-
-For build output odi doesn't build itself. The manifest comes from
-DIR/odi.manifest.json (or --manifest) and isn't packed as a file.
-
-Flags:
-  --compress LEVEL  default, or max (zstd 19: about 10% smaller, as fast to read)
-  -o FILE           the ODI file to write (default: NAME.odi)
-  --manifest FILE   the manifest (default: DIR/odi.manifest.json, kept out of the file)
-  -h, --help        this help
-
-Examples:
-  odi pack out/ -o site.odi
-  odi pack dist --manifest odi.manifest.json --compress max
-```
 
 ## odi exec
 
@@ -640,7 +631,7 @@ Examples:
 ## odi shell
 
 ```
-odi shell: Open a shell inside it, ready to start it by hand (cd into the file)
+odi shell: Open a shell inside it, ready to start it by hand
 
 Usage:
   odi shell FILE|NAME [PATH] [flags] [-- COMMAND...]

@@ -41,7 +41,7 @@ pub const GROUPS: &[&str] =
 /// (TODO.md: what they're waiting for).
 pub const CORE: &[(&str, &[&str])] = &[
     ("Build and run", &["init", "build", "run", "bundle"]),
-    ("Look inside", &["inspect", "hook", "close"]),
+    ("Look inside", &["inspect", "unpack", "pack"]),
     ("Publish on the hub", &["login", "push", "pull", "versions", "logout"]),
     ("Help", &["help", "version"]),
 ];
@@ -89,10 +89,14 @@ pub const COMMANDS: &[Command] = &[
         "pack",
         "Build",
         &["pack DIR [flags]"],
-        "Pack a folder already laid out (app/, static/, runtime/, meta/)",
-        "For build output odi doesn't build itself. The manifest comes from \
-         DIR/odi.manifest.json (or --manifest) and isn't packed as a file.",
-        &["odi pack out/ -o site.odi", "odi pack dist --manifest odi.manifest.json --compress max"],
+        "Make a folder one ODI file again (odi unpack's, or one laid out by hand)",
+        "odi pack app.odi, for a folder odi unpack made: it becomes the file again, in its place, \
+         with the same digest when nothing in it changed (and its signatures, while they still match). \
+         Anything in the folder besides app/, static/, runtime/, meta/ and odi.manifest.json is refused, \
+         so nothing is lost.\n\n\
+         Any other folder laid out that way (build output odi doesn't build itself): the manifest comes \
+         from DIR/odi.manifest.json (or --manifest) and the file is NAME.odi (or -o).",
+        &["odi pack app.odi", "odi pack out/ -o site.odi", "odi pack dist --manifest odi.manifest.json --compress max"],
         true,
     ),
     c(
@@ -258,19 +262,24 @@ pub const COMMANDS: &[Command] = &[
         true,
     ),
     c(
-        "close",
-        "Run",
-        &["close [FILE|NAME]"],
-        "Let go of the files cd went into",
-        "",
-        &["odi close", "odi close app.odi"],
+        "unpack",
+        "Inspect and trust",
+        &["unpack FILE|NAMESPACE/NAME[:TAG]"],
+        "Turn it into a folder of the same name, to cd into: cd app.odi",
+        "app.odi (the file) becomes app.odi/ (a real folder) in the same place, so a plain cd goes in, \
+         in any shell, with nothing to set up: ls, cat, node app/server.js, cd .. as usual. \
+         odi pack app.odi makes it one file again (the same digest if nothing changed). \
+         Every command that takes a file takes the folder too (odi run app.odi, odi push, odi bundle). \
+         A name on the hub becomes NAME.odi/ here. The folder is the files unpacked, \
+         so it takes more space than the file.",
+        &["odi unpack app.odi && cd app.odi", "odi unpack acme/web:1.4"],
         false,
     ),
     c(
         "shell",
         "Run",
         &["shell FILE|NAME [PATH] [flags] [-- COMMAND...]"],
-        "Open a shell inside it, ready to start it by hand (cd into the file)",
+        "Open a shell inside it, ready to start it by hand",
         "You land in the app's folder (app/) with everything odi run would give it: the file's runtime first on PATH (node, python), its environment, PORT, and its writable folders. odi prints the start command; when the app has static files (Next.js's /_next/static), odi serves them on --port (8080) and passes the rest to the app, as odi run does. On Linux the file is mounted read-only and read as you go (FUSE); elsewhere you get a copy of your own, removed when you exit. ODI_ROOT is the file's top.",
         &["odi shell app.odi            # then: node server.js, and open http://localhost:8080", "odi shell acme/web:1.4 -e DATABASE_URL=postgres://localhost/web", "odi shell app.odi static     # look around the static files", "odi shell app.odi -- node -e 'console.log(process.version)'"],
         true,
@@ -395,19 +404,6 @@ pub const COMMANDS: &[Command] = &[
         "Show help for odi, or for one command",
         "",
         &["odi help run"],
-        false,
-    ),
-    c(
-        "hook",
-        "This command",
-        &["hook zsh|bash|fish"],
-        "Set up cd into .odi files: cd app.odi (add its line to your shell)",
-        "Add one line to your shell's startup file (it does nothing if odi is removed later):\n  \
-         zsh  (~/.zshrc):   command -v odi >/dev/null && eval \"$(odi hook zsh)\"\n  \
-         bash (~/.bashrc):  command -v odi >/dev/null && eval \"$(odi hook bash)\"\n  \
-         fish (config.fish): command -q odi; and odi hook fish | source\n\
-         Then cd app.odi, cd app.odi/app or cd acme/web:1.4 (a hub name with a tag) goes inside, read-only, and ls, cat and the rest work as usual; cd .. at its top comes back out to the folder the file is in. Tab after cd offers .odi files. On Linux the file is mounted and read as you look (FUSE); elsewhere it's unpacked once under ~/.odi/open. odi close lets them go. Any other cd is the shell's own, unchanged.",
-        &["odi hook zsh"],
         false,
     ),
     c(

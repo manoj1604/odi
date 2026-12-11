@@ -137,16 +137,22 @@ pub fn cmd_build(args: &[String]) -> Result<()> {
         copy_tree(&dir.join("README.md"), &p.stage.join("meta").join("README.md"))?;
     }
     let out = f.str("o").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(format!("{}.odi", p.m.name)));
+    // (Where app.odi was unpacked, the new build is unpacked there too.)
+    let as_folder = crate::folder::is_folder(&out);
+    let file = if as_folder { crate::folder::sibling(&out, "building") } else { out.clone() };
     eprintln!("== {kind}: packing");
-    let d = pack(&p.stage, &mut p.m, &out)?;
-    println!("{} {}", out.display(), digest_string(&d));
+    let d = pack(&p.stage, &mut p.m, &file)?;
     if f.bool("profile") {
         if host_os() != "linux" || p.cross() {
             bail!("--profile runs the build, mounted: on Linux, for this machine (here: build without it, then odi profile on Linux)");
         }
         eprintln!("== profiling");
-        crate::run::profile(&out, &out, f.all("path"), &crate::run::RunOpts::from_flags(&f)?)?;
+        crate::run::profile(&file, &file, f.all("path"), &crate::run::RunOpts::from_flags(&f)?)?;
     }
+    if as_folder {
+        crate::folder::into_folder(&file, &out)?;
+    }
+    println!("{} {}", out.display(), digest_string(&d));
     Ok(())
 }
 
